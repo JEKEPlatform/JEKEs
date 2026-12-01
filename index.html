@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<title>JEKE - All-in-One Live Command Center</title>
+	
+	<meta name="referrer" content="no-referrer">
+	<meta name="robots" content="noindex, nofollow">
+	<meta http-equiv="X-Content-Type-Options" content="nosniff">
+	
+	<!-- Tailwind CSS -->
+	<script src="https://cdn.tailwindcss.com"></script>
+	
+	<script>
+		tailwind.config = {
+			darkMode: 'class',
+			theme: {
+				extend: {
+					colors: {
+						jeke: { 
+							base: '#FFFFFF', 
+							dark: '#000000', 
+							card: '#0A0A0A',
+							border: '#27272A',
+							hover: '#18181B'
+						}
+					},
+					fontFamily: {
+						sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+					},
+					animation: {
+						'spring-up': 'springUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+						'fade-in': 'fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+						'toast-in': 'toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+						'toast-out': 'toastOut 0.25s ease forwards',
+						'pop-in': 'popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+						'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+					},
+					keyframes: {
+						springUp: { 
+							'0%': { opacity: '0', transform: 'translateY(14px) scale(0.97)' }, 
+							'100%': { opacity: '1', transform: 'translateY(0) scale(1)' } 
+						},
+						fadeIn: { 
+							'0%': { opacity: '0' }, 
+							'100%': { opacity: '1' } 
+						},
+						popIn: {
+							'0%': { opacity: '0', transform: 'scale(0.95) translateY(10px)' },
+							'100%': { opacity: '1', transform: 'scale(1) translateY(0)' }
+						},
+						toastIn: {
+							'0%': { opacity: '0', transform: 'translateY(20px) scale(0.95)' },
+							'100%': { opacity: '1', transform: 'translateY(0) scale(1)' }
+						},
+						toastOut: {
+							'0%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+							'100%': { opacity: '0', transform: 'translateY(12px) scale(0.96)' }
+						}
+					}
+				}
+			}
+		}
+	</script>
+	
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+			-webkit-user-select: none;
+			-moz-user-select: none;
+			user-select: none;
+			-webkit-user-drag: none;
+		}
+		
+		body {
+			-webkit-tap-highlight-color: transparent;
+			background-color: #000000;
+			color: #ffffff;
+			background-image: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05) 0%, transparent 55%);
+			background-attachment: fixed;
+			overflow-x: hidden;
+			min-height: 100vh;
+		}
+		
+		input, textarea {
+			-webkit-user-select: text;
+			user-select: text;
+		}
+		
+		img { 
+			-webkit-touch-callout: none; 
+			pointer-events: auto; 
+		}
+
+		::-webkit-scrollbar { width: 5px; height: 5px; }
+		::-webkit-scrollbar-track { background: transparent; }
+		::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+		::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+		/* Tactile tap effect */
+		.jeke-tap-effect { 
+			transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), 
+						box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease; 
+		}
+		.jeke-tap-effect:active { 
+			transform: scale(0.96) translateY(1px) !important; 
+		}
+
+		/* Service Card Styling */
+		.jeke-bento-card {
+			background: rgba(10, 10, 10, 0.88);
+			backdrop-filter: blur(14px); 
+			-webkit-backdrop-filter: blur(14px);
+			border-radius: 1rem; 
+			border: 1px solid #27272a;
+			box-shadow: 0 4px 20px 0 rgba(0, 0, 0, 0.75);
+			overflow: hidden; 
+			position: relative;
+		}
+
+		.jeke-bento-card:hover {
+			border-color: #52525b;
+			transform: translateY(-3px);
+			box-shadow: 0 10px 28px -6px rgba(255, 255, 255, 0.08);
+			background: #121212;
+		}
+
+		#jeke-loading-overlay {
+			transition: opacity 0.2s ease;
+		}
+
+		#jeke-search-input:focus, #jeke-modal-search-input:focus {
+			border-color: #52525b;
+			box-shadow: 0 0 0 2px rgba(82, 82, 91, 0.3);
+		}
+
+		/* Dashboard Widgets & Cards */
+		.market-card, .cyber-card, .news-card, .disaster-card, .widget-card {
+			background: rgba(10, 10, 10, 0.9);
+			border: 1px solid #27272a;
+			border-radius: 0.875rem;
+			padding: 0.75rem 0.85rem;
+			transition: border-color 0.2s, background 0.2s;
+		}
+		.market-card:hover, .cyber-card:hover, .news-card:hover, .disaster-card:hover, .widget-card:hover {
+			border-color: #3f3f46;
+			background: #121212;
+		}
+		.price-up { color: #34d399; }
+		.price-down { color: #f87171; }
+		.price-flat { color: #a1a1aa; }
+		
+		.cyber-live-dot {
+			width: 8px;
+			height: 8px;
+			background-color: #ef4444;
+			border-radius: 50%;
+			display: inline-block;
+			box-shadow: 0 0 8px #ef4444;
+			animation: pulse 1.5s infinite;
+		}
+
+		.market-skeleton {
+			background: linear-gradient(90deg, #18181b 25%, #27272a 50%, #18181b 75%);
+			background-size: 200% 100%;
+			animation: shimmer 1.4s infinite;
+			border-radius: 0.375rem;
+		}
+		@keyframes shimmer {
+			0% { background-position: 200% 0; }
+			100% { background-position: -200% 0; }
+		}
+
+		.no-scrollbar::-webkit-scrollbar { display: none; }
+		.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+	</style>
+</head>
+
+<body class="font-sans antialiased selection:bg-white selection:text-black">
+
+	<!-- Main View -->
+	<main id="jeke-services-main-view" 
+		  class="relative z-10 w-full max-w-screen-lg mx-auto px-4 py-6 sm:py-10 animate-fade-in flex flex-col items-center"
+		  role="main">
+		
+		<!-- Top Status Bar (Native System Clock, Timezone & Network Status) -->
+		<div class="w-full flex items-center justify-between text-[11px] text-zinc-400 mb-4 px-1 border-b border-zinc-900 pb-2.5">
+			<div class="flex items-center gap-2">
+				<span id="jeke-net-dot" class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></span>
+				<span id="jeke-net-text" class="font-medium text-zinc-300">LIVE SYNC ACTIVE</span>
+				<span id="jeke-sys-tz" class="hidden sm:inline text-[10px] text-zinc-500 font-mono">• SYSTEM TIME</span>
+			</div>
+			<div class="flex items-center gap-2.5 font-mono">
+				<span id="jeke-live-date" class="hidden sm:inline text-zinc-500">--/--/----</span>
+				<span id="jeke-live-clock" class="text-white font-semibold tracking-wider">00:00:00</span>
+			</div>
+		</div>
+
+		<!-- Header -->
+		<header class="w-full text-center mb-6 flex flex-col items-center">
+			<h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">JEKE</h1>
+			<p class="text-xs text-zinc-500 mt-1">All-in-One Live Command Center &amp; Real-Time Telemetry</p>
+		</header>
+
+		<!-- 1. WEATHER & PM2.5 WIDGET (Open-Meteo Real-Time with timezone=auto) -->
+		<section class="w-full mb-5">
+			<div class="widget-card flex items-center justify-between">
+				<div class="flex items-center gap-3">
+					<div id="jeke-weather-icon" class="text-2xl sm:text-3xl">🌤️</div>
+					<div>
+						<div class="flex items-center gap-2">
+							<span id="jeke-weather-temp" class="text-base sm:text-lg font-bold text-white tabular-nums">— °C</span>
+							<span id="jeke-weather-desc" class="text-xs text-zinc-400">Syncing live data...</span>
+						</div>
+						<div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+							<span class="text-[10px] text-zinc-500" id="jeke-weather-loc">Location: Detecting...</span>
+							<span class="text-[10px] text-zinc-600">•</span>
+							<span class="text-[10px] text-zinc-500" id="jeke-weather-wind">Wind — km/h</span>
+							<span class="text-[10px] text-zinc-600">•</span>
+							<span class="text-[10px] text-zinc-500 font-mono" id="jeke-weather-obs">Observed —</span>
+							<button onclick="jekeRefreshWeather()" class="text-[10px] text-zinc-400 hover:text-white underline cursor-pointer ml-1" title="Refresh weather and location">Refresh</button>
+						</div>
+					</div>
+				</div>
+				<div class="text-right border-l border-zinc-800 pl-3 sm:pl-4 shrink-0">
+					<div class="text-[10px] text-zinc-500 uppercase tracking-wider">Air Quality PM2.5</div>
+					<div id="jeke-pm25-val" class="text-xs sm:text-sm font-semibold text-zinc-300 mt-0.5 tabular-nums">— µg/m³</div>
+					<span id="jeke-aqi-status" class="text-[9px] px-1.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 inline-block mt-1">Checking</span>
+				</div>
+			</div>
+		</section>
+
+		<!-- Search Bar with Shortcut Hint -->
+		<div class="w-full mb-4 relative">
+			<div class="relative">
+				<svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+				</svg>
+				<input 
+					id="jeke-search-input"
+					type="text" 
+					placeholder="Search services... (Press / to search)"
+					autocomplete="off"
+					spellcheck="false"
+					class="w-full bg-zinc-900/80 border border-zinc-800 rounded-xl py-3 pl-10 pr-16 text-sm text-white placeholder-zinc-500 outline-none transition-all"
+				>
+				<kbd id="jeke-search-kbd" class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-zinc-500 bg-zinc-950 border border-zinc-800 px-1.5 py-0.5 rounded pointer-events-none hidden sm:inline-block">/</kbd>
+				<button id="jeke-search-clear" 
+						class="absolute right-3 top-1/2 -translate-y-1/2 hidden text-zinc-500 hover:text-white transition-colors p-0.5 cursor-pointer"
+						aria-label="Clear search">
+					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+					</svg>
+				</button>
+			</div>
+		</div>
+
+		<!-- Category Filter Pills -->
+		<div id="jeke-category-bar" class="w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-4 pb-1"></div>
+
+		<!-- Header for All Services & More Button -->
+		<div id="jeke-all-label" class="w-full flex items-center justify-between mb-3.5 px-0.5">
+			<div class="flex items-center gap-2">
+				<h2 id="jeke-section-title" class="text-xs font-medium text-zinc-400 tracking-wide uppercase">All Services</h2>
+				<span id="jeke-count-badge" class="text-[10px] text-zinc-400 bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded-full"></span>
+			</div>
+			<button id="jeke-toggle-more-btn" 
+					onclick="jekeOpenMoreModal()" 
+					class="px-3 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white text-xs font-medium backdrop-blur-md transition-all jeke-tap-effect flex items-center gap-1.5 cursor-pointer group"
+					aria-haspopup="dialog">
+				<span id="jeke-toggle-btn-text">More</span>
+				<svg class="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+				</svg>
+			</button>
+		</div>
+
+		<!-- Services Grid -->
+		<div id="jeke-quick-services-container" 
+			 class="grid grid-cols-4 gap-2.5 sm:gap-4 w-full"
+			 role="list"
+			 aria-label="JEKE Services"></div>
+
+		<!-- Empty State -->
+		<div id="jeke-empty-state" class="hidden w-full py-12 flex flex-col items-center text-center bg-zinc-950/50 border border-zinc-900 rounded-2xl">
+			<svg class="w-9 h-9 text-zinc-700 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+			</svg>
+			<p class="text-sm text-zinc-400">No matching services found.</p>
+			<button onclick="jekeResetFilters()" class="mt-3 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 hover:text-white cursor-pointer">Reset Filters</button>
+		</div>
+
+		<!-- 2. DISASTER & EARTHQUAKE LIVE SECTION (USGS Real-Time Feed) -->
+		<section id="jeke-disaster-section" class="w-full mt-10 mb-4">
+			<div class="flex items-center justify-between mb-4 px-0.5">
+				<div class="flex items-center gap-2">
+					<svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+					</svg>
+					<h2 class="text-xs font-medium text-amber-400 tracking-wide uppercase">Live Disasters &amp; Earthquakes (USGS Real-Time)</h2>
+				</div>
+				<div class="flex items-center gap-2">
+					<span id="jeke-disaster-updated" class="text-[10px] text-zinc-500 font-mono">Syncing...</span>
+					<button onclick="jekeRefreshDisasters()" 
+							class="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600 transition-all jeke-tap-effect cursor-pointer"
+							title="Refresh earthquake data">
+						<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+						</svg>
+					</button>
+				</div>
+			</div>
+
+			<div id="jeke-disaster-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+				<div class="disaster-card animate-pulse h-24"><div class="market-skeleton h-3 w-1/4 mb-2"></div><div class="market-skeleton h-4 w-full mb-2"></div><div class="market-skeleton h-3 w-1/2"></div></div>
+				<div class="disaster-card animate-pulse h-24 hidden sm:block"><div class="market-skeleton h-3 w-1/4 mb-2"></div><div class="market-skeleton h-4 w-full mb-2"></div><div class="market-skeleton h-3 w-1/2"></div></div>
+				<div class="disaster-card animate-pulse h-24 hidden lg:block"><div class="market-skeleton h-3 w-1/4 mb-2"></div><div class="market-skeleton h-4 w-full mb-2"></div><div class="market-skeleton h-3 w-1/2"></div></div>
+			</div>
+		</section>
+
+		<!-- 3. LIVE NEWS SECTION (HackerNews Real-Time Top Stories) -->
+		<section id="jeke-news-section" class="w-full mt-6 mb-4">
+			<div class="flex items-center justify-between mb-4 px-0.5">
+				<div class="flex items-center gap-2">
+					<svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
+					</svg>
+					<h2 class="text-xs font-medium text-sky-400 tracking-wide uppercase">Live News &amp; Tech Feed</h2>
+				</div>
+				<div class="flex items-center gap-2">
+					<span id="jeke-news-updated" class="text-[10px] text-zinc-500 font-mono">Syncing...</span>
+					<button onclick="jekeRefreshNews()" 
+							class="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600 transition-all jeke-tap-effect cursor-pointer"
+							title="Refresh news feed">
+						<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+						</svg>
+					</button>
+				</div>
+			</div>
+
+			<div id="jeke-news-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+				<div class="news-card animate-pulse h-24"><div class="market-skeleton h-3 w-1/4 mb-2"></div><div class="market-skeleton h-4 w-full mb-2"></div><div class="market-skeleton h-3 w-1/2"></div></div>
+				<div class="news-card animate-pulse h-24 hidden sm:block"><div class="market-skeleton h-3 w-1/4 mb-2"></div><div class="market-skeleton h-4 w-full mb-2"></div><div class="market-skeleton h-3 w-1/2"></div></div>
+				<div class="news-card animate-pulse h-24 hidden lg:block"><div class="market-skeleton h-3 w-1/4 mb-2"></div><div class="market-skeleton h-4 w-full mb-2"></div><div class="market-skeleton h-3 w-1/2"></div></div>
+			</div>
+		</section>
+
+		<!-- 4. CYBER THREAT & VULNERABILITY LIVE SECTION (100% Real Data: CISA KEV & CIRCL CVE API) -->
+		<section id="jeke-cyber-section" class="w-full mt-6 mb-4">
+			<div class="flex items-center justify-between mb-4 px-0.5">
+				<div class="flex items-center gap-2">
+					<span class="cyber-live-dot"></span>
+					<h2 class="text-xs font-medium text-red-400 tracking-wide uppercase">Live Cyber Threats &amp; Exploits (CISA KEV / CVE)</h2>
+				</div>
+				<div class="flex items-center gap-2">
+					<span id="jeke-cyber-updated" class="text-[10px] text-zinc-500 font-mono">Connecting feed...</span>
+					<button onclick="jekeRefreshCyberData()" 
+							class="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600 transition-all jeke-tap-effect cursor-pointer"
+							title="Refresh cyber threat feed">
+						<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+						</svg>
+					</button>
+				</div>
+			</div>
+
+			<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+				<div class="cyber-card">
+					<div class="text-[10px] text-zinc-500 uppercase">Active Exploits (CISA)</div>
+					<div id="stat-total-vulns" class="text-lg font-bold text-red-400 mt-1 tabular-nums">—</div>
+					<div class="text-[9px] text-zinc-500 mt-0.5">Known Exploited Catalog</div>
+				</div>
+				<div class="cyber-card">
+					<div class="text-[10px] text-zinc-500 uppercase">Latest Critical CVE</div>
+					<div id="stat-latest-cve" class="text-sm font-semibold text-white mt-1 truncate font-mono">—</div>
+					<div id="stat-latest-vendor" class="text-[9px] text-zinc-500 mt-0.5 truncate">Checking vendor...</div>
+				</div>
+				<div class="cyber-card">
+					<div class="text-[10px] text-zinc-500 uppercase">Ransomware Linked</div>
+					<div id="stat-ransomware-count" class="text-sm font-semibold text-amber-400 mt-1 tabular-nums">—</div>
+					<div class="text-[9px] text-zinc-500 mt-0.5">Confirmed campaign use</div>
+				</div>
+				<div class="cyber-card">
+					<div class="text-[10px] text-zinc-500 uppercase">Catalog Released</div>
+					<div id="stat-catalog-ver" class="text-xs font-semibold text-emerald-400 mt-1.5 truncate font-mono">SYNCING...</div>
+					<div class="text-[9px] text-zinc-500 mt-0.5">Source Release Timestamp</div>
+				</div>
+			</div>
+
+			<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+				<div class="cyber-card md:col-span-2 flex flex-col h-60">
+					<div class="flex items-center justify-between pb-2 border-b border-zinc-800/80 mb-2">
+						<span class="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
+							<svg class="w-3.5 h-3.5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+							Recently Exploited Vulnerabilities (Live KEV Feed)
+						</span>
+						<span class="text-[9px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded">100% Real Data</span>
+					</div>
+					<div id="jeke-attack-stream" class="flex-1 overflow-y-auto space-y-2 pr-1 text-[11px]">
+						<div class="market-skeleton h-10 w-full"></div>
+						<div class="market-skeleton h-10 w-full"></div>
+						<div class="market-skeleton h-10 w-full"></div>
+					</div>
+				</div>
+
+				<div class="cyber-card flex flex-col justify-between h-60">
+					<div>
+						<div class="text-xs font-semibold text-zinc-300 mb-2">Global Threat Maps</div>
+						<p class="text-[11px] text-zinc-400 mb-3 leading-relaxed">Open external interactive real-time global cyber threat and attack monitors:</p>
+					</div>
+					<div class="space-y-2">
+						<a href="https://threatmap.checkpoint.com/" target="_blank" rel="noopener noreferrer" 
+						   class="w-full py-2 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-white flex items-center justify-between transition-all jeke-tap-effect">
+							<span>Check Point ThreatCloud</span>
+							<svg class="w-3 h-3 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+						</a>
+						<a href="https://livethreatmap.radware.com/" target="_blank" rel="noopener noreferrer" 
+						   class="w-full py-2 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-white flex items-center justify-between transition-all jeke-tap-effect">
+							<span>Radware Live Threat Map</span>
+							<svg class="w-3 h-3 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+						</a>
+						<a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer" 
+						   class="w-full py-2 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-white flex items-center justify-between transition-all jeke-tap-effect">
+							<span>CISA KEV Official Catalog</span>
+							<svg class="w-3 h-3 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+						</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- 5. MARKET SECTION (Crypto WebSocket/API + Live Forex & Gold) -->
+		<section id="jeke-market-section" class="w-full mt-6 mb-8">
+			<div class="flex items-center justify-between mb-4 px-0.5">
+				<div class="flex items-center gap-2">
+					<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+					</svg>
+					<h2 class="text-xs font-medium text-emerald-400 tracking-wide uppercase">Real-Time Crypto &amp; Financial Markets (Live Stream)</h2>
+				</div>
+				<div class="flex items-center gap-2">
+					<span id="jeke-market-updated" class="text-[10px] text-zinc-500 font-mono">Connecting...</span>
+					<button id="jeke-market-refresh" onclick="jekeRefreshMarket()" 
+							class="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600 transition-all jeke-tap-effect cursor-pointer"
+							title="Refresh market data">
+						<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+						</svg>
+					</button>
+				</div>
+			</div>
+
+			<div class="mb-5">
+				<div class="flex items-center justify-between mb-2.5 px-0.5">
+					<span class="text-[10px] font-semibold text-amber-400/90 uppercase tracking-wider">Crypto (Real-Time Binance Stream)</span>
+					<span id="jeke-ws-badge" class="text-[9px] text-emerald-400 font-mono">● LIVE TICKER</span>
+				</div>
+				<div id="jeke-crypto-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+					<div class="market-card animate-pulse h-20"><div class="market-skeleton h-3 w-1/2 mb-2"></div><div class="market-skeleton h-5 w-3/4"></div></div>
+					<div class="market-card animate-pulse h-20"><div class="market-skeleton h-3 w-1/2 mb-2"></div><div class="market-skeleton h-5 w-3/4"></div></div>
+					<div class="market-card animate-pulse h-20"><div class="market-skeleton h-3 w-1/2 mb-2"></div><div class="market-skeleton h-5 w-3/4"></div></div>
+					<div class="market-card animate-pulse h-20"><div class="market-skeleton h-3 w-1/2 mb-2"></div><div class="market-skeleton h-5 w-3/4"></div></div>
+				</div>
+			</div>
+
+			<div>
+				<div class="flex items-center justify-between mb-2.5 px-0.5">
+					<span class="text-[10px] font-semibold text-sky-400/90 uppercase tracking-wider">Forex &amp; Global Bullion (Live Exchange &amp; Gold)</span>
+					<span id="jeke-fx-source-time" class="text-[9px] text-zinc-500 font-mono"></span>
+				</div>
+				<div id="jeke-stock-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+					<div class="market-card animate-pulse h-20"><div class="market-skeleton h-3 w-1/2 mb-2"></div><div class="market-skeleton h-5 w-3/4"></div></div>
+					<div class="market-card animate-pulse h-20"><div class="market-skeleton h-3 w-1/2 mb-2"></div><div class="market-skeleton h-5 w-3/4"></div></div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Footer -->
+		<footer class="w-full text-center text-[11px] text-zinc-600 pt-4 border-t border-zinc-900">
+			JEKE Command Center • System time and source timestamps automatically follow device settings and upstream feeds (Open-Meteo, USGS, HackerNews, CISA KEV, Binance, ExchangeRate)
+		</footer>
+	</main>
+
+	<!-- More Services Popup Modal -->
+	<div id="jeke-more-modal" 
+		 class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 transition-opacity duration-300"
+		 onclick="jekeCloseMoreModalOnBackdrop(event)"
+		 role="dialog" aria-modal="true" aria-labelledby="modal-title">
+		
+		<div class="bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl animate-pop-in overflow-hidden">
+			<div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+				<div class="flex items-center gap-2">
+					<h3 id="modal-title" class="text-base font-semibold text-white">All Services</h3>
+					<span id="jeke-modal-count-badge" class="text-[10px] text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-full"></span>
+				</div>
+				<button onclick="jekeCloseMoreModal()" class="p-1.5 text-zinc-400 hover:text-white hover:bg-zinc-900 rounded-lg transition-colors jeke-tap-effect cursor-pointer">
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+				</button>
+			</div>
+
+			<div class="p-4 border-b border-zinc-900/80 bg-zinc-900/30">
+				<div class="relative">
+					<svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+					<input id="jeke-modal-search-input" type="text" placeholder="Search all services..." autocomplete="off" spellcheck="false" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 pl-10 pr-10 text-sm text-white placeholder-zinc-500 outline-none transition-all">
+					<button id="jeke-modal-search-clear" class="absolute right-3 top-1/2 -translate-y-1/2 hidden text-zinc-500 hover:text-white transition-colors p-0.5 cursor-pointer">
+						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+					</button>
+				</div>
+			</div>
+
+			<div class="p-4 sm:p-6 overflow-y-auto flex-1">
+				<div id="jeke-modal-services-container" class="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4"></div>
+				<div id="jeke-modal-empty-state" class="hidden py-12 flex flex-col items-center text-center">
+					<p class="text-sm text-zinc-500">No services found.</p>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<!-- Detail / Service Portal Iframe View -->
+	<div id="jeke-service-detail-container" class="hidden fixed inset-0 z-50 bg-black p-0 flex flex-col w-full h-full overflow-hidden" role="dialog" aria-modal="true">
+		<header class="w-full h-14 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 flex items-center justify-between shrink-0 z-30">
+			<div class="flex items-center gap-3 overflow-hidden">
+				<div class="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 p-1 flex items-center justify-center shrink-0">
+					<img id="jeke-portal-title-icon" src="" alt="" class="w-full h-full object-contain">
+				</div>
+				<h2 id="jeke-portal-title-text" class="text-sm font-semibold text-white tracking-wide truncate max-w-[160px] sm:max-w-xs">JEKE Service</h2>
+			</div>
+			<div class="flex items-center gap-2 shrink-0">
+				<button onclick="jekeReloadServiceView()" class="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 hover:text-white transition-all cursor-pointer jeke-tap-effect" title="Reload service">
+					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+				</button>
+				<button onclick="jekeCloseServiceView()" class="px-3.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 hover:text-white text-xs font-medium transition-all cursor-pointer jeke-tap-effect flex items-center gap-1.5 shadow-sm active:scale-95">
+					<svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+					<span>Close</span>
+				</button>
+			</div>
+		</header>
+
+		<!-- Loading Skeleton -->
+		<div id="jeke-loading-overlay" class="absolute inset-x-0 top-14 bottom-0 z-20 bg-black/95 backdrop-blur-sm p-4 sm:p-6 flex flex-col gap-4 opacity-100 pointer-events-none transition-opacity duration-300">
+			<div class="w-full h-40 sm:h-52 bg-zinc-900/60 rounded-2xl border border-zinc-800/80 animate-pulse p-6 flex flex-col justify-end">
+				<div class="market-skeleton h-4 w-1/3 mb-2"></div>
+				<div class="market-skeleton h-3 w-1/2"></div>
+			</div>
+			<div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+				<div class="h-28 bg-zinc-900/40 rounded-xl border border-zinc-800/60 animate-pulse"></div>
+				<div class="h-28 bg-zinc-900/40 rounded-xl border border-zinc-800/60 animate-pulse"></div>
+				<div class="h-28 bg-zinc-900/40 rounded-xl border border-zinc-800/60 animate-pulse hidden sm:block"></div>
+			</div>
+		</div>
+
+		<!-- Iframe Container -->
+		<div class="flex-1 w-full relative bg-black overflow-hidden">
+			<iframe id="jeke-active-service-iframe" title="JEKE Service Portal" class="w-full h-full border-none block" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+		</div>
+	</div>
+
+	<!-- Toast Container -->
+	<div id="jeke-toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+	<script>
+		(() => {
+			'use strict';
+
+			// Native system locale and timezone helper
+			const SYSTEM_ENV = {
+				locale: undefined,
+				timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
+				getOffsetLabel() {
+					const offsetMin = -new Date().getTimezoneOffset();
+					const sign = offsetMin >= 0 ? '+' : '-';
+					const absMin = Math.abs(offsetMin);
+					const hrs = String(Math.floor(absMin / 60)).padStart(2, '0');
+					const mins = String(absMin % 60).padStart(2, '0');
+					return `UTC${sign}${hrs}:${mins}`;
+				},
+				formatClock(dateInput) {
+					const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+					if (isNaN(d.getTime())) return '--:--:--';
+					return d.toLocaleTimeString(this.locale, {
+						hour: '2-digit',
+						minute: '2-digit',
+						second: '2-digit'
+					});
+				},
+				formatShortTime(dateInput) {
+					const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+					if (isNaN(d.getTime())) return '--:--';
+					return d.toLocaleTimeString(this.locale, {
+						hour: '2-digit',
+						minute: '2-digit'
+					});
+				},
+				formatSystemDate(dateInput) {
+					const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+					if (isNaN(d.getTime())) return '----';
+					return d.toLocaleDateString(this.locale, {
+						weekday: 'short',
+						day: 'numeric',
+						month: 'short',
+						year: 'numeric'
+					});
+				},
+				formatCompactDate(dateInput) {
+					const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+					if (isNaN(d.getTime())) return '—';
+					return d.toLocaleDateString(this.locale, {
+						day: 'numeric',
+						month: 'short',
+						year: 'numeric'
+					});
+				},
+				formatRelative(timestampMs) {
+					const diffSec = Math.floor((Date.now() - timestampMs) / 1000);
+					if (diffSec < 60) return `${Math.max(1, diffSec)}s ago`;
+					const diffMin = Math.floor(diffSec / 60);
+					if (diffMin < 60) return `${diffMin}m ago`;
+					const diffHr = Math.floor(diffMin / 60);
+					if (diffHr < 24) return `${diffHr}h ago`;
+					return this.formatCompactDate(timestampMs);
+				}
+			};
+
+			// Security Utility: Prevent XSS when injecting external text into innerHTML
+			function escapeHTML(str) {
+				if (str == null) return '';
+				return String(str)
+					.replace(/&/g, '&amp;')
+					.replace(/</g, '&lt;')
+					.replace(/>/g, '&gt;')
+					.replace(/"/g, '&quot;')
+					.replace(/'/g, '&#039;');
+			}
+
+			// Helper: Cache-busting fetch wrapper for guaranteed fresh real-time data
+			async function fetchFreshJSON(url, options = {}) {
+				const separator = url.includes('?') ? '&' : '?';
+				const freshUrl = `${url}${separator}_t=${Date.now()}`;
+				const res = await fetch(freshUrl, {
+					cache: 'no-store',
+					...options
+				});
+				if (!res.ok) throw new Error(`HTTP ${res.status}`);
+				return res.json();
+			}
+
+			// Application Configuration (Auto-Sync Intervals)
+			const JEKE_CONFIG = {
+				INITIAL_VISIBLE_COUNT: 8,
+				WEATHER_REFRESH_MS: 300000,   // Every 5 minutes
+				DISASTER_REFRESH_MS: 60000,   // Every 1 minute
+				NEWS_REFRESH_MS: 120000,	  // Every 2 minutes
+				CYBER_REFRESH_MS: 180000,	 // Every 3 minutes
+				MARKET_REFRESH_MS: 10000,	 // Every 10 seconds
+				STORAGE_FAV_KEY: 'jeke_favorite_services_v1'
+			};
+
+			function loadFavorites() {
+				try {
+					const saved = localStorage.getItem(JEKE_CONFIG.STORAGE_FAV_KEY);
+					return saved ? JSON.parse(saved) : ['POPE', 'AI', 'Tools'];
+				} catch (e) {
+					return ['POPE', 'AI', 'Tools'];
+				}
+			}
+
+			function saveFavorites(favList) {
+				try {
+					localStorage.setItem(JEKE_CONFIG.STORAGE_FAV_KEY, JSON.stringify(favList));
+				} catch (e) {}
+			}
+
+			// Application State
+			const JEKE_STATE = {
+				isTransitioning: false,
+				searchQuery: '',
+				modalSearchQuery: '',
+				selectedCategory: 'ALL',
+				favorites: loadFavorites(),
+				activeServiceKey: null,
+				userCoords: { lat: 17.9757, lon: 102.6331, label: 'Vientiane (Default)' },
+				timers: {},
+				binanceWs: null,
+				cryptoCache: {},
+				marketLoading: false
+			};
+
+			// Categories Definition
+			const JEKE_CATEGORIES = [
+				{ id: 'ALL', label: 'All' },
+				{ id: 'FAV', label: '★ Favorites' },
+				{ id: 'AI_TOOLS', label: 'AI & Tools' },
+				{ id: 'MEDIA', label: 'Media & Fun' },
+				{ id: 'DATA_NET', label: 'Data & Net' }
+			];
+
+			const DEFAULT_PORTAL_URL = 'https://cdn.jsdelivr.net/gh/jingeumkin/JIKI-SAiBMedia@main/JIKISAiBmedia.html';
+			const ICON_A = 'https://dl.dropbox.com/scl/fi/ijk2buakubum33k825j94/Picsart_25-04-06_20-47-01-361.png';
+			const ICON_B = 'https://dl.dropbox.com/scl/fi/qn5vew8bef5fjr2w1rrzl/Picsart_24-12-09_06-00-59-196.png';
+			const ICON_C = 'https://dl.dropbox.com/scl/fi/63e7b9auimp9zs35bx07z/Picsart_26-09-20_21-24-22-231.png?rlkey=90g3shmfyggrjtwiromvvzxox&st=e16dpgaq&dl=0';
+
+			const JEKE_SERVICES_LIST = [
+				{ key: 'POPE', name: 'POPE', category: 'MEDIA', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'AI', name: 'AI', category: 'AI_TOOLS', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'Tools', name: 'Tools', category: 'AI_TOOLS', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'hmongplus', name: 'Hmong +', category: 'MEDIA', img: ICON_B, url: DEFAULT_PORTAL_URL },
+				{ key: 'MiniApps', name: 'Mini Apps', category: 'AI_TOOLS', img: ICON_B, url: DEFAULT_PORTAL_URL },
+				{ key: 'Idea', name: 'Idea', category: 'AI_TOOLS', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'Knowledge', name: 'Knowledge', category: 'MEDIA', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'Nyeem', name: 'Nyeem', category: 'MEDIA', img: ICON_C, url: DEFAULT_PORTAL_URL },
+				{ key: 'DataNet', name: 'DataNet', category: 'DATA_NET', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'Games', name: 'Games', category: 'MEDIA', img: ICON_B, url: DEFAULT_PORTAL_URL },
+				{ key: 'Earn', name: 'Earn', category: 'AI_TOOLS', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'Weather', name: 'Weather', category: 'DATA_NET', img: ICON_B, url: DEFAULT_PORTAL_URL },
+				{ key: 'ZWork', name: 'ZWork', category: 'AI_TOOLS', img: ICON_B, url: DEFAULT_PORTAL_URL },
+				{ key: 'Khwload', name: 'Khwload', category: 'DATA_NET', img: ICON_C, url: DEFAULT_PORTAL_URL },
+				{ key: 'LuckyNumber', name: 'Lucky Number', category: 'MEDIA', img: ICON_B, url: DEFAULT_PORTAL_URL },
+				{ key: 'SimAim18+', name: 'SimAim18+', category: 'MEDIA', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'Maps', name: 'Maps', category: 'DATA_NET', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'IP', name: 'IP Lookup', category: 'DATA_NET', img: ICON_A, url: DEFAULT_PORTAL_URL },
+				{ key: 'GPS', name: 'GPS Tracker', category: 'DATA_NET', img: ICON_A, url: DEFAULT_PORTAL_URL }
+			];
+
+			const CRYPTO_BINANCE_SYMBOLS = [
+				{ symbol: 'BTCUSDT', name: 'Bitcoin', disp: 'BTC' },
+				{ symbol: 'ETHUSDT', name: 'Ethereum', disp: 'ETH' },
+				{ symbol: 'SOLUSDT', name: 'Solana', disp: 'SOL' },
+				{ symbol: 'BNBUSDT', name: 'Binance Coin', disp: 'BNB' },
+				{ symbol: 'XRPUSDT', name: 'Ripple', disp: 'XRP' },
+				{ symbol: 'DOGEUSDT', name: 'Dogecoin', disp: 'DOGE' },
+				{ symbol: 'ADAUSDT', name: 'Cardano', disp: 'ADA' },
+				{ symbol: 'AVAXUSDT', name: 'Avalanche', disp: 'AVAX' }
+			];
+
+			// Cached DOM References
+			const DOM = {
+				liveClock: document.getElementById('jeke-live-clock'),
+				liveDate: document.getElementById('jeke-live-date'),
+				netDot: document.getElementById('jeke-net-dot'),
+				netText: document.getElementById('jeke-net-text'),
+				sysTz: document.getElementById('jeke-sys-tz'),
+
+				mainView: document.getElementById('jeke-services-main-view'),
+				detailContainer: document.getElementById('jeke-service-detail-container'),
+				iframe: document.getElementById('jeke-active-service-iframe'),
+				portalTitleText: document.getElementById('jeke-portal-title-text'),
+				portalTitleIcon: document.getElementById('jeke-portal-title-icon'),
+				categoryBar: document.getElementById('jeke-category-bar'),
+				sectionTitle: document.getElementById('jeke-section-title'),
+				servicesContainer: document.getElementById('jeke-quick-services-container'),
+				toggleBtn: document.getElementById('jeke-toggle-more-btn'),
+				searchInput: document.getElementById('jeke-search-input'),
+				searchClear: document.getElementById('jeke-search-clear'),
+				searchKbd: document.getElementById('jeke-search-kbd'),
+				emptyState: document.getElementById('jeke-empty-state'),
+				allLabel: document.getElementById('jeke-all-label'),
+				countBadge: document.getElementById('jeke-count-badge'),
+				loadingOverlay: document.getElementById('jeke-loading-overlay'),
+				toastContainer: document.getElementById('jeke-toast-container'),
+				
+				moreModal: document.getElementById('jeke-more-modal'),
+				modalContainer: document.getElementById('jeke-modal-services-container'),
+				modalCountBadge: document.getElementById('jeke-modal-count-badge'),
+				modalSearchInput: document.getElementById('jeke-modal-search-input'),
+				modalSearchClear: document.getElementById('jeke-modal-search-clear'),
+				modalEmptyState: document.getElementById('jeke-modal-empty-state'),
+
+				// Weather
+				weatherTemp: document.getElementById('jeke-weather-temp'),
+				weatherDesc: document.getElementById('jeke-weather-desc'),
+				weatherIcon: document.getElementById('jeke-weather-icon'),
+				weatherLoc: document.getElementById('jeke-weather-loc'),
+				weatherWind: document.getElementById('jeke-weather-wind'),
+				weatherObs: document.getElementById('jeke-weather-obs'),
+				pm25Val: document.getElementById('jeke-pm25-val'),
+				aqiStatus: document.getElementById('jeke-aqi-status'),
+
+				// Disasters
+				disasterGrid: document.getElementById('jeke-disaster-grid'),
+				disasterUpdated: document.getElementById('jeke-disaster-updated'),
+
+				// News
+				newsGrid: document.getElementById('jeke-news-grid'),
+				newsUpdated: document.getElementById('jeke-news-updated'),
+
+				// Cyber (Real CISA KEV / CVE Telemetry)
+				statTotalVulns: document.getElementById('stat-total-vulns'),
+				statLatestCve: document.getElementById('stat-latest-cve'),
+				statLatestVendor: document.getElementById('stat-latest-vendor'),
+				statRansomwareCount: document.getElementById('stat-ransomware-count'),
+				statCatalogVer: document.getElementById('stat-catalog-ver'),
+				attackStream: document.getElementById('jeke-attack-stream'),
+				cyberUpdated: document.getElementById('jeke-cyber-updated'),
+
+				// Market
+				cryptoGrid: document.getElementById('jeke-crypto-grid'),
+				stockGrid: document.getElementById('jeke-stock-grid'),
+				marketUpdated: document.getElementById('jeke-market-updated'),
+				wsBadge: document.getElementById('jeke-ws-badge'),
+				fxSourceTime: document.getElementById('jeke-fx-source-time')
+			};
+
+			function showToast(message, duration = 2000) {
+				if (!DOM.toastContainer) return;
+				const toast = document.createElement('div');
+				toast.className = 'pointer-events-auto px-4 py-2 rounded-full bg-zinc-900 border border-zinc-700 text-xs text-white shadow-xl animate-toast-in';
+				toast.textContent = message;
+				DOM.toastContainer.appendChild(toast);
+
+				setTimeout(() => {
+					toast.classList.remove('animate-toast-in');
+					toast.classList.add('animate-toast-out');
+					setTimeout(() => toast.remove(), 260);
+				}, duration);
+			}
+
+			// Top status bar: native system clock, timezone, and network status
+			function initSystemStatus() {
+				if (DOM.sysTz) {
+					const tzName = SYSTEM_ENV.timeZone ? `${SYSTEM_ENV.timeZone} (${SYSTEM_ENV.getOffsetLabel()})` : SYSTEM_ENV.getOffsetLabel();
+					DOM.sysTz.textContent = `• ${tzName}`;
+				}
+
+				const updateClock = () => {
+					const now = new Date();
+					if (DOM.liveClock) {
+						DOM.liveClock.textContent = SYSTEM_ENV.formatClock(now);
+					}
+					if (DOM.liveDate) {
+						DOM.liveDate.textContent = SYSTEM_ENV.formatSystemDate(now);
+					}
+				};
+				updateClock();
+				setInterval(updateClock, 1000);
+
+				const updateNetwork = () => {
+					const isOnline = navigator.onLine;
+					if (DOM.netDot && DOM.netText) {
+						DOM.netDot.className = isOnline 
+							? 'w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]' 
+							: 'w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]';
+						DOM.netText.textContent = isOnline ? 'LIVE SYNC ACTIVE' : 'OFFLINE MODE';
+					}
+					if (isOnline) {
+						syncAllFeeds(false);
+					}
+				};
+				window.addEventListener('online', () => { updateNetwork(); showToast('Back online. Syncing live feeds...'); });
+				window.addEventListener('offline', () => { updateNetwork(); showToast('Network connection lost'); });
+				updateNetwork();
+			}
+
+			// Service portal iframe view
+			async function loadIframeContent(service) {
+				DOM.loadingOverlay.style.opacity = '1';
+				DOM.loadingOverlay.classList.remove('hidden');
+				DOM.iframe.srcdoc = '';
+
+				try {
+					const separator = service.url.includes('?') ? '&' : '?';
+					const response = await fetch(`${service.url}${separator}_t=${Date.now()}`, { cache: 'no-store' });
+					if (!response.ok) throw new Error('Network response was not ok');
+					const htmlContent = await response.text();
+					DOM.iframe.srcdoc = htmlContent;
+				} catch (error) {
+					DOM.iframe.srcdoc = `<!DOCTYPE html><html class="bg-black text-white font-sans"><body class="flex flex-col items-center justify-center h-screen gap-3 p-4 text-center"><p class="text-sm text-zinc-400">Unable to load content for ${escapeHTML(service.name)} right now.</p><p class="text-xs text-zinc-600">Please check your network connection and try again.</p><` + `/body><` + `/html>`;
+				}
+
+				setTimeout(() => {
+					DOM.loadingOverlay.style.opacity = '0';
+					setTimeout(() => DOM.loadingOverlay.classList.add('hidden'), 200);
+				}, 320);
+			}
+
+			window.jekeOpenServiceView = async function(serviceKey) {
+				if (JEKE_STATE.isTransitioning) return;
+				const service = JEKE_SERVICES_LIST.find(s => s.key === serviceKey);
+				if (!service) return;
+
+				JEKE_STATE.isTransitioning = true;
+				JEKE_STATE.activeServiceKey = serviceKey;
+				jekeCloseMoreModal();
+
+				if (DOM.portalTitleText) DOM.portalTitleText.textContent = service.name;
+				if (DOM.portalTitleIcon) DOM.portalTitleIcon.src = service.img;
+
+				DOM.mainView.classList.add('hidden');
+				DOM.detailContainer.classList.remove('hidden');
+				document.body.style.overflow = 'hidden';
+
+				await loadIframeContent(service);
+				setTimeout(() => { JEKE_STATE.isTransitioning = false; }, 350);
+			};
+
+			window.jekeReloadServiceView = function() {
+				if (!JEKE_STATE.activeServiceKey) return;
+				const service = JEKE_SERVICES_LIST.find(s => s.key === JEKE_STATE.activeServiceKey);
+				if (service) {
+					showToast(`Reloading ${service.name}...`);
+					loadIframeContent(service);
+				}
+			};
+
+			window.jekeCloseServiceView = function() {
+				if (JEKE_STATE.isTransitioning) return;
+				JEKE_STATE.isTransitioning = true;
+				JEKE_STATE.activeServiceKey = null;
+				DOM.detailContainer.classList.add('hidden');
+				DOM.mainView.classList.remove('hidden');
+				document.body.style.overflow = '';
+				if (DOM.iframe) DOM.iframe.srcdoc = '';
+				jekeRenderAll();
+				setTimeout(() => { JEKE_STATE.isTransitioning = false; }, 150);
+			};
+
+			// Favorites toggle
+			window.jekeToggleFavorite = function(event, serviceKey) {
+				event.stopPropagation();
+				const idx = JEKE_STATE.favorites.indexOf(serviceKey);
+				const service = JEKE_SERVICES_LIST.find(s => s.key === serviceKey);
+				if (idx > -1) {
+					JEKE_STATE.favorites.splice(idx, 1);
+					showToast(`Removed ${service ? service.name : serviceKey} from favorites`);
+				} else {
+					JEKE_STATE.favorites.push(serviceKey);
+					showToast(`Added ${service ? service.name : serviceKey} to favorites`);
+				}
+				saveFavorites(JEKE_STATE.favorites);
+				jekeRenderAll();
+				if (!DOM.moreModal.classList.contains('hidden')) renderModalServices();
+			};
+
+			// Modal and search filters
+			window.jekeOpenMoreModal = function() {
+				DOM.moreModal.classList.remove('hidden');
+				document.body.style.overflow = 'hidden';
+				JEKE_STATE.modalSearchQuery = '';
+				DOM.modalSearchInput.value = '';
+				DOM.modalSearchClear.classList.add('hidden');
+				renderModalServices();
+				setTimeout(() => DOM.modalSearchInput.focus(), 50);
+			};
+
+			window.jekeCloseMoreModal = function() {
+				DOM.moreModal.classList.add('hidden');
+				if (DOM.detailContainer.classList.contains('hidden')) document.body.style.overflow = '';
+			};
+
+			window.jekeCloseMoreModalOnBackdrop = function(e) {
+				if (e.target === DOM.moreModal) jekeCloseMoreModal();
+			};
+
+			function renderModalServices() {
+				const q = JEKE_STATE.modalSearchQuery.trim().toLowerCase();
+				const sorted = getSortedServices(JEKE_SERVICES_LIST);
+				const filtered = q ? sorted.filter(s => s.name.toLowerCase().includes(q) || s.key.toLowerCase().includes(q)) : sorted;
+				DOM.modalCountBadge.textContent = `${filtered.length} Services`;
+
+				if (filtered.length === 0) {
+					DOM.modalContainer.innerHTML = '';
+					DOM.modalEmptyState.classList.remove('hidden');
+				} else {
+					DOM.modalEmptyState.classList.add('hidden');
+					DOM.modalContainer.innerHTML = filtered.map((s, i) => createServiceCard(s, i, { animation: false })).join('');
+				}
+			}
+
+			window.jekeSelectCategory = function(catId) {
+				JEKE_STATE.selectedCategory = catId;
+				renderCategoryBar();
+				jekeRenderAll();
+			};
+
+			window.jekeResetFilters = function() {
+				DOM.searchInput.value = '';
+				JEKE_STATE.searchQuery = '';
+				JEKE_STATE.selectedCategory = 'ALL';
+				DOM.searchClear.classList.add('hidden');
+				DOM.searchKbd.classList.remove('hidden');
+				renderCategoryBar();
+				jekeRenderAll();
+			};
+
+			function renderCategoryBar() {
+				if (!DOM.categoryBar) return;
+				DOM.categoryBar.innerHTML = JEKE_CATEGORIES.map(cat => {
+					const isActive = JEKE_STATE.selectedCategory === cat.id;
+					const cls = isActive 
+						? 'bg-white text-black font-semibold border-white' 
+						: 'bg-zinc-900/80 text-zinc-400 hover:text-white border-zinc-800 hover:border-zinc-700';
+					return `
+						<button onclick="jekeSelectCategory('${cat.id}')" 
+								class="px-3 py-1.5 rounded-full text-xs border transition-all shrink-0 cursor-pointer jeke-tap-effect ${cls}">
+							${cat.label}
+						</button>
+					`;
+				}).join('');
+			}
+
+			function getSortedServices(list) {
+				return [...list].sort((a, b) => {
+					const aFav = JEKE_STATE.favorites.includes(a.key) ? 0 : 1;
+					const bFav = JEKE_STATE.favorites.includes(b.key) ? 0 : 1;
+					return aFav - bFav;
+				});
+			}
+
+			function getFilteredServices() {
+				let list = getSortedServices(JEKE_SERVICES_LIST);
+				if (JEKE_STATE.selectedCategory === 'FAV') {
+					list = list.filter(s => JEKE_STATE.favorites.includes(s.key));
+				} else if (JEKE_STATE.selectedCategory !== 'ALL') {
+					list = list.filter(s => s.category === JEKE_STATE.selectedCategory);
+				}
+
+				const q = JEKE_STATE.searchQuery.trim().toLowerCase();
+				if (q) {
+					list = list.filter(s => s.name.toLowerCase().includes(q) || s.key.toLowerCase().includes(q));
+				}
+				return list;
+			}
+
+			function createServiceCard(service, index, options = {}) {
+				const { animation = true } = options;
+				const isFav = JEKE_STATE.favorites.includes(service.key);
+
+				return `
+					<div class="relative group">
+						<button onclick="jekeToggleFavorite(event, '${escapeHTML(service.key)}')" 
+								title="${isFav ? 'Remove from favorites' : 'Pin to favorites'}"
+								class="absolute top-2 right-2 z-10 p-1 rounded-md transition-opacity cursor-pointer ${isFav ? 'text-amber-400 opacity-100' : 'text-zinc-600 hover:text-zinc-300 opacity-0 group-hover:opacity-100 focus:opacity-100'}">
+							<svg class="w-3.5 h-3.5" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+							</svg>
+						</button>
+						<button onclick="jekeOpenServiceView('${escapeHTML(service.key)}')" style="${animation ? `animation-delay: ${index * 0.03}s;` : ''}" class="jeke-bento-card p-3 sm:p-4 flex flex-col items-center justify-center gap-2 jeke-tap-effect cursor-pointer text-center w-full ${animation ? 'animate-spring-up' : ''}">
+							<div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-zinc-900 flex items-center justify-center border border-zinc-800 p-2 group-hover:border-zinc-600 transition-all duration-200 relative overflow-hidden">
+								<img src="${escapeHTML(service.img)}" alt="" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200">
+								<div class="hidden absolute inset-0 items-center justify-center text-zinc-500 text-base font-semibold">${escapeHTML(service.name.charAt(0))}</div>
+							</div>
+							<div>
+								<span class="text-xs font-medium text-zinc-300 group-hover:text-white transition-colors block tracking-wide truncate max-w-[70px] sm:max-w-none">${escapeHTML(service.name)}</span>
+							</div>
+						</button>
+					</div>
+				`;
+			}
+
+			function jekeRenderAll() {
+				const isFiltering = JEKE_STATE.searchQuery.trim().length > 0 || JEKE_STATE.selectedCategory !== 'ALL';
+				const filtered = getFilteredServices();
+				const visible = isFiltering ? filtered : filtered.slice(0, JEKE_CONFIG.INITIAL_VISIBLE_COUNT);
+
+				const currentCatObj = JEKE_CATEGORIES.find(c => c.id === JEKE_STATE.selectedCategory);
+				if (DOM.sectionTitle) {
+					DOM.sectionTitle.textContent = JEKE_STATE.selectedCategory === 'ALL' ? 'All Services' : currentCatObj.label.replace('★ ', '');
+				}
+
+				if (filtered.length === 0) {
+					DOM.servicesContainer.innerHTML = '';
+					DOM.emptyState.classList.remove('hidden');
+					DOM.allLabel.classList.add('hidden');
+					DOM.toggleBtn.classList.add('hidden');
+				} else {
+					DOM.emptyState.classList.add('hidden');
+					DOM.allLabel.classList.remove('hidden');
+					DOM.countBadge.textContent = filtered.length;
+					DOM.servicesContainer.innerHTML = visible.map((s, i) => createServiceCard(s, i)).join('');
+					DOM.toggleBtn.classList.toggle('hidden', isFiltering || filtered.length <= JEKE_CONFIG.INITIAL_VISIBLE_COUNT);
+				}
+			}
+
+			// 1. Weather and air quality (Open-Meteo API with timezone=auto)
+			function getWeatherMeta(code, isDay = 1) {
+				const map = {
+					0: { desc: 'Clear Sky', icon: isDay ? '☀️' : '🌙' },
+					1: { desc: 'Mainly Clear', icon: isDay ? '🌤️' : '🌙' },
+					2: { desc: 'Partly Cloudy', icon: '⛅' },
+					3: { desc: 'Overcast', icon: '☁️' },
+					45: { desc: 'Foggy', icon: '🌫️' },
+					48: { desc: 'Rime Fog', icon: '🌫️' },
+					51: { desc: 'Light Drizzle', icon: '🌦️' },
+					53: { desc: 'Moderate Drizzle', icon: '🌦️' },
+					61: { desc: 'Light Rain', icon: '🌧️' },
+					63: { desc: 'Moderate Rain', icon: '🌧️' },
+					65: { desc: 'Heavy Rain', icon: '⛈️' },
+					80: { desc: 'Rain Showers', icon: '🌦️' },
+					95: { desc: 'Thunderstorm', icon: '⛈️' }
+				};
+				return map[code] || { desc: 'Normal Conditions', icon: '🌤️' };
+			}
+
+			async function fetchWeather() {
+				const { lat, lon, label } = JEKE_STATE.userCoords;
+				try {
+					const [wData, aData] = await Promise.all([
+						fetchFreshJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&timezone=auto`),
+						fetchFreshJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5&timezone=auto`)
+					]);
+
+					const temp = Math.round(wData.current_weather?.temperature ?? 0);
+					const wind = Math.round(wData.current_weather?.windspeed ?? 0);
+					const code = wData.current_weather?.weathercode ?? 0;
+					const isDay = wData.current_weather?.is_day ?? 1;
+					const obsTimeRaw = wData.current_weather?.time;
+					const pm25 = Math.round(aData.current?.pm2_5 ?? 0);
+
+					const meta = getWeatherMeta(code, isDay);
+					DOM.weatherTemp.textContent = `${temp} °C`;
+					DOM.weatherLoc.textContent = `Location: ${label}`;
+					DOM.weatherWind.textContent = `Wind ${wind} km/h`;
+					DOM.weatherDesc.textContent = meta.desc;
+					DOM.weatherIcon.textContent = meta.icon;
+
+					if (DOM.weatherObs) {
+						const obsFormatted = obsTimeRaw ? SYSTEM_ENV.formatShortTime(obsTimeRaw) : SYSTEM_ENV.formatShortTime(new Date());
+						DOM.weatherObs.textContent = `Observed ${obsFormatted}`;
+					}
+
+					DOM.pm25Val.textContent = `${pm25} µg/m³`;
+					if (pm25 <= 15) {
+						DOM.aqiStatus.textContent = 'Good';
+						DOM.aqiStatus.className = 'text-[9px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 inline-block mt-1';
+					} else if (pm25 <= 37.5) {
+						DOM.aqiStatus.textContent = 'Moderate';
+						DOM.aqiStatus.className = 'text-[9px] px-2 py-0.5 rounded-full bg-amber-950 text-amber-400 border border-amber-800 inline-block mt-1';
+					} else {
+						DOM.aqiStatus.textContent = 'Unhealthy';
+						DOM.aqiStatus.className = 'text-[9px] px-2 py-0.5 rounded-full bg-red-950 text-red-400 border border-red-800 inline-block mt-1';
+					}
+				} catch (e) {
+					DOM.weatherDesc.textContent = 'Sync failed';
+				}
+			}
+
+			function initGeolocation() {
+				if (navigator.geolocation) {
+					navigator.geolocation.getCurrentPosition(
+						pos => {
+							JEKE_STATE.userCoords = {
+								lat: pos.coords.latitude,
+								lon: pos.coords.longitude,
+								label: `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)} (Current)`
+							};
+							fetchWeather();
+						},
+						() => fetchWeather(),
+						{ timeout: 6000 }
+					);
+				} else {
+					fetchWeather();
+				}
+			}
+
+			window.jekeRefreshWeather = function() {
+				initGeolocation();
+				showToast('Syncing weather and air quality...');
+			};
+
+			// 2. Disasters and earthquakes (USGS real-time feed)
+			async function fetchDisasters() {
+				try {
+					const data = await fetchFreshJSON('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson');
+					const quakes = (data.features || []).slice(0, 6);
+					const sourceGenerated = data.metadata?.generated ? new Date(data.metadata.generated) : new Date();
+
+					if (quakes.length === 0) {
+						DOM.disasterGrid.innerHTML = `<div class="col-span-full text-center text-xs text-zinc-500 py-4">No major earthquakes reported right now.</div>`;
+						DOM.disasterUpdated.textContent = `Feed ${SYSTEM_ENV.formatClock(sourceGenerated)}`;
+						return;
+					}
+
+					DOM.disasterGrid.innerHTML = quakes.map(q => {
+						const mag = (q.properties.mag || 0).toFixed(1);
+						const place = escapeHTML(q.properties.place || 'Unknown location');
+						const quakeTime = SYSTEM_ENV.formatShortTime(q.properties.time);
+						const quakeRel = SYSTEM_ENV.formatRelative(q.properties.time);
+						const url = escapeHTML(q.properties.url || '#');
+						const depth = q.geometry?.coordinates?.[2] ? `${Math.round(q.geometry.coordinates[2])} km` : '';
+						const magColor = mag >= 6.0 ? 'text-red-400 bg-red-950/40 border-red-900/50' : (mag >= 4.5 ? 'text-amber-400 bg-amber-950/40 border-amber-900/50' : 'text-sky-400 bg-sky-950/40 border-sky-900/50');
+
+						return `
+							<a href="${url}" target="_blank" rel="noopener noreferrer" class="disaster-card flex flex-col justify-between group jeke-tap-effect">
+								<div>
+									<div class="flex items-center justify-between text-[10px] text-zinc-500 mb-1.5">
+										<span class="px-2 py-0.5 rounded-full border font-bold ${magColor}">M ${mag} Quake</span>
+										<span class="font-mono">${quakeTime} (${quakeRel})</span>
+									</div>
+									<h3 class="text-xs font-semibold text-zinc-200 group-hover:text-white line-clamp-2 leading-relaxed">${place}</h3>
+								</div>
+								<div class="flex items-center justify-between mt-3 text-[10px] text-zinc-500 pt-2 border-t border-zinc-900">
+									<span>🌐 USGS ${depth ? `• Depth ${depth}` : ''}</span>
+									<span class="group-hover:underline text-amber-400 flex items-center gap-1">Details →</span>
+								</div>
+							</a>
+						`;
+					}).join('');
+
+					DOM.disasterUpdated.textContent = `Feed ${SYSTEM_ENV.formatClock(sourceGenerated)}`;
+				} catch (e) {
+					DOM.disasterUpdated.textContent = 'Sync failed';
+				}
+			}
+
+			window.jekeRefreshDisasters = function() {
+				fetchDisasters();
+				showToast('Refreshing live earthquake feed...');
+			};
+
+			// 3. Live news feed (HackerNews real-time top stories)
+			async function fetchLiveNews() {
+				try {
+					const storyIds = await fetchFreshJSON('https://hacker-news.firebaseio.com/v0/topstories.json');
+					const top6Ids = (storyIds || []).slice(0, 6);
+					const stories = await Promise.all(
+						top6Ids.map(id => fetchFreshJSON(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).catch(() => null))
+					);
+					
+					const validStories = stories.filter(Boolean);
+					if (!validStories.length) return;
+
+					DOM.newsGrid.innerHTML = validStories.map(story => {
+						let domain = 'news.ycombinator.com';
+						try {
+							if (story.url) domain = new URL(story.url).hostname.replace('www.', '');
+						} catch (err) {}
+
+						const storyMs = story.time * 1000;
+						const exactTime = SYSTEM_ENV.formatShortTime(storyMs);
+						const relTime = SYSTEM_ENV.formatRelative(storyMs);
+						const safeUrl = escapeHTML(story.url || `https://news.ycombinator.com/item?id=${story.id}`);
+						const safeTitle = escapeHTML(story.title);
+
+						return `
+							<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="news-card flex flex-col justify-between group jeke-tap-effect">
+								<div>
+									<div class="flex items-center justify-between text-[10px] text-zinc-500 mb-1">
+										<span class="text-sky-400 font-medium truncate max-w-[140px]">${escapeHTML(domain)}</span>
+										<span class="font-mono">${exactTime} (${relTime})</span>
+									</div>
+									<h3 class="text-xs font-semibold text-zinc-200 group-hover:text-white line-clamp-2 leading-relaxed">${safeTitle}</h3>
+								</div>
+								<div class="flex items-center justify-between mt-3 text-[10px] text-zinc-500 pt-2 border-t border-zinc-900">
+									<span>👍 ${story.score || 0} pts • 💬 ${story.descendants || 0}</span>
+									<span class="group-hover:underline text-sky-400 flex items-center gap-1">Read more →</span>
+								</div>
+							</a>
+						`;
+					}).join('');
+
+					DOM.newsUpdated.textContent = `Synced ${SYSTEM_ENV.formatClock(new Date())}`;
+				} catch (e) {
+					DOM.newsUpdated.textContent = 'News sync failed';
+				}
+			}
+
+			window.jekeRefreshNews = function() {
+				fetchLiveNews();
+				showToast('Refreshing live news...');
+			};
+
+			// 4. Real cyber threat telemetry (CISA Known Exploited Vulnerabilities / CIRCL CVE)
+			async function fetchRealCyberThreats() {
+				try {
+					const data = await fetchFreshJSON('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json');
+					const vulns = data.vulnerabilities || [];
+					const totalCount = data.count || vulns.length;
+
+					const sortedVulns = [...vulns].sort((a, b) => new Date(b.dateAdded) - new Date(a.dateAdded));
+					const latest = sortedVulns[0];
+					const ransomwareCount = vulns.filter(v => v.knownRansomwareCampaignUse === 'Known').length;
+
+					const releaseFormatted = data.dateReleased 
+						? `${SYSTEM_ENV.formatCompactDate(data.dateReleased)} ${SYSTEM_ENV.formatShortTime(data.dateReleased)}`
+						: (data.catalogVersion || 'LIVE');
+
+					if (DOM.statTotalVulns) DOM.statTotalVulns.textContent = totalCount.toLocaleString(SYSTEM_ENV.locale);
+					if (DOM.statLatestCve && latest) DOM.statLatestCve.textContent = latest.cveID;
+					if (DOM.statLatestVendor && latest) DOM.statLatestVendor.textContent = `${latest.vendorProject} • ${latest.product}`;
+					if (DOM.statRansomwareCount) DOM.statRansomwareCount.textContent = `${ransomwareCount.toLocaleString(SYSTEM_ENV.locale)} items`;
+					if (DOM.statCatalogVer) DOM.statCatalogVer.textContent = releaseFormatted;
+
+					const recent10 = sortedVulns.slice(0, 10);
+					if (DOM.attackStream) {
+						DOM.attackStream.innerHTML = recent10.map(v => {
+							const isRansom = v.knownRansomwareCampaignUse === 'Known';
+							const badgeCls = isRansom 
+								? 'bg-red-950/80 text-red-400 border-red-800/80' 
+								: 'bg-amber-950/60 text-amber-400 border-amber-800/60';
+							const nvdUrl = `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v.cveID)}`;
+							const addedDate = v.dateAdded ? SYSTEM_ENV.formatCompactDate(`${v.dateAdded}T00:00:00Z`) : '—';
+
+							return `
+								<a href="${nvdUrl}" target="_blank" rel="noopener noreferrer" 
+								   class="flex items-start justify-between gap-2 border-b border-zinc-900 pb-2 pt-1 hover:bg-zinc-900/40 px-1.5 rounded transition-colors group">
+									<div class="min-w-0 flex-1">
+										<div class="flex items-center gap-1.5 flex-wrap">
+											<span class="font-mono font-bold text-white group-hover:text-sky-400">${escapeHTML(v.cveID)}</span>
+											<span class="text-[9px] px-1.5 py-0.2 rounded border ${badgeCls}">${isRansom ? 'RANSOMWARE' : 'EXPLOITED'}</span>
+											<span class="text-[10px] text-zinc-400 truncate">${escapeHTML(v.vendorProject)} - ${escapeHTML(v.product)}</span>
+										</div>
+										<p class="text-[10px] text-zinc-500 truncate mt-0.5">${escapeHTML(v.vulnerabilityName)}</p>
+									</div>
+									<span class="text-[9px] text-zinc-500 shrink-0 font-mono mt-0.5">${escapeHTML(addedDate)}</span>
+								</a>
+							`;
+						}).join('');
+					}
+
+					DOM.cyberUpdated.textContent = `Synced ${SYSTEM_ENV.formatClock(new Date())}`;
+				} catch (e) {
+					try {
+						const cveList = await fetchFreshJSON('https://cve.circl.lu/api/last/10');
+						if (Array.isArray(cveList) && cveList.length > 0) {
+							const latest = cveList[0];
+							if (DOM.statTotalVulns) DOM.statTotalVulns.textContent = 'LIVE FEED';
+							if (DOM.statLatestCve) DOM.statLatestCve.textContent = latest.id || 'CVE-LIVE';
+							if (DOM.statLatestVendor) DOM.statLatestVendor.textContent = `CVSS: ${latest.cvss || 'N/A'}`;
+							if (DOM.statRansomwareCount) DOM.statRansomwareCount.textContent = 'Active Monitoring';
+							if (DOM.statCatalogVer) DOM.statCatalogVer.textContent = latest.Published ? SYSTEM_ENV.formatCompactDate(latest.Published) : 'CIRCL LIVE';
+
+							if (DOM.attackStream) {
+								DOM.attackStream.innerHTML = cveList.map(item => {
+									const cveId = item.id || 'CVE';
+									const summary = item.summary || 'New vulnerability reported';
+									const pubDate = item.Published ? SYSTEM_ENV.formatCompactDate(item.Published) : 'Today';
+									return `
+										<a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cveId)}" target="_blank" rel="noopener noreferrer"
+										   class="flex items-start justify-between gap-2 border-b border-zinc-900 pb-2 pt-1 hover:bg-zinc-900/40 px-1.5 rounded transition-colors group">
+											<div class="min-w-0 flex-1">
+												<div class="flex items-center gap-1.5">
+													<span class="font-mono font-bold text-red-400 group-hover:text-white">${escapeHTML(cveId)}</span>
+													${item.cvss ? `<span class="text-[9px] px-1.5 rounded bg-zinc-800 text-amber-400">CVSS ${escapeHTML(item.cvss)}</span>` : ''}
+												</div>
+												<p class="text-[10px] text-zinc-400 truncate mt-0.5">${escapeHTML(summary)}</p>
+											</div>
+											<span class="text-[9px] text-zinc-500 shrink-0 font-mono">${escapeHTML(pubDate)}</span>
+										</a>
+									`;
+								}).join('');
+							}
+							DOM.cyberUpdated.textContent = `Synced ${SYSTEM_ENV.formatClock(new Date())}`;
+						}
+					} catch (err2) {
+						DOM.cyberUpdated.textContent = 'Feed unavailable';
+					}
+				}
+			}
+
+			window.jekeRefreshCyberData = function() {
+				fetchRealCyberThreats();
+				showToast('Syncing live cyber vulnerability data...');
+			};
+
+			// 5. Real-time market data (Binance WebSocket + REST + live forex and bullion)
+			function formatPrice(value) {
+				if (value == null || isNaN(value)) return '—';
+				if (value >= 1000) return value.toLocaleString(SYSTEM_ENV.locale, { maximumFractionDigits: 2 });
+				if (value >= 1) return value.toLocaleString(SYSTEM_ENV.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+				return value.toLocaleString(SYSTEM_ENV.locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+			}
+
+			function formatChange(pct) {
+				if (pct == null || isNaN(pct)) return { text: 'Live Rate', cls: 'price-flat' };
+				const sign = pct > 0 ? '+' : '';
+				const cls = pct > 0 ? 'price-up' : (pct < 0 ? 'price-down' : 'price-flat');
+				return { text: `${sign}${pct.toFixed(2)}%`, cls };
+			}
+
+			function renderCryptoCards() {
+				const items = CRYPTO_BINANCE_SYMBOLS.map(meta => JEKE_STATE.cryptoCache[meta.symbol]).filter(Boolean);
+				if (!items.length || !DOM.cryptoGrid) return;
+
+				DOM.cryptoGrid.innerHTML = items.map(item => {
+					const change = formatChange(item.change24h);
+					return `
+						<div class="market-card">
+							<div class="flex items-center justify-between mb-1">
+								<span class="text-xs font-semibold text-white tracking-wide">${escapeHTML(item.symbol)}</span>
+								<span class="text-[10px] text-zinc-500">${escapeHTML(item.name)}</span>
+							</div>
+							<div class="text-base font-medium text-white tabular-nums">$${formatPrice(item.price)}</div>
+							<div class="text-xs font-medium ${change.cls} mt-0.5 tabular-nums">${change.text}</div>
+						</div>
+					`;
+				}).join('');
+			}
+
+			function initBinanceWebSocket() {
+				if (JEKE_STATE.binanceWs) {
+					try { JEKE_STATE.binanceWs.close(); } catch (e) {}
+				}
+
+				const streams = CRYPTO_BINANCE_SYMBOLS.map(s => `${s.symbol.toLowerCase()}@ticker`).join('/');
+				const ws = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
+				JEKE_STATE.binanceWs = ws;
+
+				ws.onopen = () => {
+					if (DOM.wsBadge) {
+						DOM.wsBadge.textContent = '● WEBSOCKET LIVE';
+						DOM.wsBadge.className = 'text-[9px] text-emerald-400 font-mono';
+					}
+				};
+
+				ws.onmessage = (event) => {
+					try {
+						const msg = JSON.parse(event.data);
+						const ticker = msg.data;
+						if (ticker && ticker.s) {
+							const meta = CRYPTO_BINANCE_SYMBOLS.find(s => s.symbol === ticker.s);
+							if (meta) {
+								JEKE_STATE.cryptoCache[ticker.s] = {
+									symbol: meta.disp,
+									name: meta.name,
+									price: parseFloat(ticker.c),
+									change24h: parseFloat(ticker.P)
+								};
+								renderCryptoCards();
+								if (DOM.marketUpdated) {
+									const eventTime = ticker.E ? new Date(ticker.E) : new Date();
+									DOM.marketUpdated.textContent = `Ticker ${SYSTEM_ENV.formatClock(eventTime)}`;
+								}
+							}
+						}
+					} catch (e) {}
+				};
+
+				ws.onclose = () => {
+					if (DOM.wsBadge) {
+						DOM.wsBadge.textContent = '● AUTO-POLLING';
+						DOM.wsBadge.className = 'text-[9px] text-amber-400 font-mono';
+					}
+					setTimeout(() => {
+						if (navigator.onLine) initBinanceWebSocket();
+					}, 5000);
+				};
+			}
+
+			async function fetchBinanceCryptoREST() {
+				const symbolsJson = JSON.stringify(CRYPTO_BINANCE_SYMBOLS.map(s => s.symbol));
+				const data = await fetchFreshJSON(`https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(symbolsJson)}`);
+				
+				let latestCloseTime = 0;
+				data.forEach(item => {
+					const meta = CRYPTO_BINANCE_SYMBOLS.find(s => s.symbol === item.symbol);
+					if (meta) {
+						JEKE_STATE.cryptoCache[item.symbol] = {
+							symbol: meta.disp,
+							name: meta.name,
+							price: parseFloat(item.lastPrice),
+							change24h: parseFloat(item.priceChangePercent)
+						};
+						if (item.closeTime > latestCloseTime) latestCloseTime = item.closeTime;
+					}
+				});
+				renderCryptoCards();
+				if (latestCloseTime && DOM.marketUpdated) {
+					DOM.marketUpdated.textContent = `Ticker ${SYSTEM_ENV.formatClock(latestCloseTime)}`;
+				}
+			}
+
+			async function fetchCommoditiesAndForex() {
+				const [fxRes, goldRes] = await Promise.all([
+					fetchFreshJSON('https://open.er-api.com/v6/latest/USD'),
+					fetchFreshJSON('https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT').catch(() => null)
+				]);
+
+				if (DOM.fxSourceTime && fxRes.time_last_update_unix) {
+					const fxDate = new Date(fxRes.time_last_update_unix * 1000);
+					DOM.fxSourceTime.textContent = `FX Updated ${SYSTEM_ENV.formatCompactDate(fxDate)} ${SYSTEM_ENV.formatShortTime(fxDate)}`;
+				}
+
+				const rates = fxRes.rates || {};
+				const items = [];
+
+				if (rates.THB) {
+					items.push({ symbol: 'USD/THB', name: 'US Dollar / Baht', price: rates.THB, changePct: null, currency: '฿' });
+				}
+				if (rates.LAK) {
+					items.push({ symbol: 'USD/LAK', name: 'US Dollar / Kip', price: rates.LAK, changePct: null, currency: '₭' });
+				}
+				if (goldRes && goldRes.lastPrice) {
+					items.push({
+						symbol: 'GOLD (XAU)',
+						name: 'Global Gold (Oz)',
+						price: parseFloat(goldRes.lastPrice),
+						changePct: parseFloat(goldRes.priceChangePercent),
+						currency: '$'
+					});
+				}
+				if (rates.EUR) {
+					items.push({ symbol: 'EUR/USD', name: 'Euro / US Dollar', price: (1 / rates.EUR), changePct: null, currency: '$' });
+				}
+
+				if (items.length && DOM.stockGrid) {
+					DOM.stockGrid.innerHTML = items.map(item => {
+						const change = formatChange(item.changePct);
+						return `
+							<div class="market-card">
+								<div class="flex items-center justify-between mb-1">
+									<span class="text-xs font-semibold text-white tracking-wide">${escapeHTML(item.symbol)}</span>
+									<span class="text-[10px] text-zinc-500">${escapeHTML(item.name)}</span>
+								</div>
+								<div class="text-base font-medium text-white tabular-nums">${item.currency}${formatPrice(item.price)}</div>
+								<div class="text-xs font-medium ${change.cls} mt-0.5 tabular-nums">${change.text}</div>
+							</div>
+						`;
+					}).join('');
+				}
+			}
+
+			async function loadMarketData() {
+				if (JEKE_STATE.marketLoading) return;
+				JEKE_STATE.marketLoading = true;
+
+				try {
+					await Promise.all([
+						fetchBinanceCryptoREST().catch(() => {}),
+						fetchCommoditiesAndForex().catch(() => {})
+					]);
+				} finally {
+					JEKE_STATE.marketLoading = false;
+				}
+			}
+
+			window.jekeRefreshMarket = function() {
+				loadMarketData();
+				initBinanceWebSocket();
+				showToast('Syncing live market prices...');
+			};
+
+			// Master auto-sync scheduler
+			function syncAllFeeds(isInitial = false) {
+				if (isInitial) {
+					initGeolocation();
+					initBinanceWebSocket();
+				} else {
+					fetchWeather();
+				}
+				fetchDisasters();
+				fetchLiveNews();
+				fetchRealCyberThreats();
+				loadMarketData();
+			}
+
+			function startAutoSyncTimers() {
+				Object.values(JEKE_STATE.timers).forEach(clearInterval);
+
+				JEKE_STATE.timers.weather = setInterval(fetchWeather, JEKE_CONFIG.WEATHER_REFRESH_MS);
+				JEKE_STATE.timers.disaster = setInterval(fetchDisasters, JEKE_CONFIG.DISASTER_REFRESH_MS);
+				JEKE_STATE.timers.news = setInterval(fetchLiveNews, JEKE_CONFIG.NEWS_REFRESH_MS);
+				JEKE_STATE.timers.cyber = setInterval(fetchRealCyberThreats, JEKE_CONFIG.CYBER_REFRESH_MS);
+				JEKE_STATE.timers.market = setInterval(loadMarketData, JEKE_CONFIG.MARKET_REFRESH_MS);
+
+				document.addEventListener('visibilitychange', () => {
+					if (document.visibilityState === 'visible' && navigator.onLine) {
+						syncAllFeeds(false);
+					}
+				});
+			}
+
+			// Event listeners
+			function bindEvents() {
+				DOM.searchInput.addEventListener('input', (e) => {
+					const val = e.target.value;
+					JEKE_STATE.searchQuery = val;
+					DOM.searchClear.classList.toggle('hidden', !val);
+					DOM.searchKbd.classList.toggle('hidden', !!val);
+					jekeRenderAll();
+				});
+
+				DOM.searchClear.addEventListener('click', () => {
+					DOM.searchInput.value = '';
+					JEKE_STATE.searchQuery = '';
+					DOM.searchClear.classList.add('hidden');
+					DOM.searchKbd.classList.remove('hidden');
+					jekeRenderAll();
+					DOM.searchInput.focus();
+				});
+
+				DOM.modalSearchInput.addEventListener('input', (e) => {
+					JEKE_STATE.modalSearchQuery = e.target.value;
+					DOM.modalSearchClear.classList.toggle('hidden', !e.target.value);
+					renderModalServices();
+				});
+
+				DOM.modalSearchClear.addEventListener('click', () => {
+					DOM.modalSearchInput.value = '';
+					JEKE_STATE.modalSearchQuery = '';
+					DOM.modalSearchClear.classList.add('hidden');
+					renderModalServices();
+					DOM.modalSearchInput.focus();
+				});
+
+				document.addEventListener('keydown', (e) => {
+					const isInputFocused = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+					if (e.key === '/' && !isInputFocused && DOM.detailContainer.classList.contains('hidden') && DOM.moreModal.classList.contains('hidden')) {
+						e.preventDefault();
+						DOM.searchInput.focus();
+					} else if (e.key === 'Escape') {
+						if (!DOM.detailContainer.classList.contains('hidden')) jekeCloseServiceView();
+						else if (!DOM.moreModal.classList.contains('hidden')) jekeCloseMoreModal();
+						else if (JEKE_STATE.searchQuery || JEKE_STATE.selectedCategory !== 'ALL') jekeResetFilters();
+					}
+				});
+			}
+
+			// Initialize application
+			function init() {
+				initSystemStatus();
+				bindEvents();
+				renderCategoryBar();
+				jekeRenderAll();
+				syncAllFeeds(true);
+				startAutoSyncTimers();
+			}
+
+			init();
+		})();
+	</script>
+</body>
+</html>
